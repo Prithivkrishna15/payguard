@@ -43,6 +43,7 @@ jobs:
       - name: The web login cannot rewrite history
         run: |
           . ./.env
-          ! docker compose exec -e PGPASSWORD="$WEB_PASSWORD" db psql -h 127.0.0.1 -U payguard_web payguard -v ON_ERROR_STOP=1 -c 'DELETE FROM audit_log'
+          docker compose exec -e PGPASSWORD="$WEB_PASSWORD" db psql -h 127.0.0.1 -U payguard_web payguard -c 'DELETE FROM audit_log' 2>&1 | tee answer.txt || true
+          grep -q 'permission denied for table audit_log' answer.txt
       - if: failure()
         run: docker compose logs

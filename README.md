@@ -4,9 +4,27 @@ An accounts payable team can review only a few purchase order items a day. This 
 
 It uses real, anonymised purchasing records from a multinational paints and coatings company.
 
-**Status:** data model, control rules, prediction test and review application are done and run locally. Deployment, load testing and the Power BI dashboard are not done yet.
+**Status:** complete and running locally, with a container that GitHub builds and tests. It is not hosted online, and the Power BI dashboard is not built.
 
 **Main result so far:** with 50 reviews a day on later, unseen months, ranking by vendor history × order value found 73% of at-risk value. Largest-first found 69% and random order 7%. A machine learning model did not beat these simple rankings, so it is not used. [Full results](docs/controls-and-model.md)
+
+**Reliability:** in a drill that killed the app and crashed the database mid-use, 0 of 888 confirmed decisions were lost. [Measurements](docs/operations.md)
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  A[Raw event log] --> B[Checked load]
+  B --> C[(DuckDB warehouse)]
+  C --> D[Control rules]
+  C --> E[Vendor history x value]
+  D --> F[Daily queue]
+  E --> F
+  F --> G[(PostgreSQL)]
+  G <--> H[FastAPI]
+  H <--> I[Review screen]
+  G --> J[Verified backup]
+```
 
 ## Run it
 
@@ -52,6 +70,8 @@ This uses a private PostgreSQL that comes with the development packages. To use 
 ## Documents
 
 - [Problem statement](docs/problem-statement.md): the decision, the users and what the project can't claim
+- [Operations](docs/operations.md): load test, failure drills, monitoring and backup
+- [Deployment](docs/deployment.md): Docker and online hosting
 - [Review application](docs/review-app.md): how it is designed, secured and tested
 - [Controls and model](docs/controls-and-model.md): the rules, the prediction test and the decision
 - [Findings](docs/findings.md): what the first look at the data changed in the plan
