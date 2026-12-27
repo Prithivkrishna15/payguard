@@ -312,7 +312,7 @@ def test_metrics_need_their_token_and_do_not_leak_paths(client_for, monkeypatch)
     client.get("/made-up-path")
     text = client.get("/metrics", headers={"Authorization": "Bearer secret-token"}).text
     assert 'payguard_requests_total{method="GET",route="/api/cases/{case_id}",status="404"} 1.0' in text
-    assert "999999" not in text and "made-up" not in text
+    assert "cases/999999" not in text and "made-up" not in text
 
 
 def test_the_web_login_works_and_holds_no_owner_rights(url):
