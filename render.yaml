@@ -1,0 +1,14 @@
+# Render blueprint for the web app. The database is hosted separately.
+services:
+  - type: web
+    name: payguard
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: PAYGUARD_DB  # the payguard_web login, never the owner
+        sync: false
+      - key: PAYGUARD_POOL
+        value: "5"
+      - key: PAYGUARD_METRICS_TOKEN
+        generateValue: true

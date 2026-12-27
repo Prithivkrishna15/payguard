@@ -1,0 +1,6 @@
+*
+!src
+!sql/app
+!requirements-web.txt
+**/__pycache__
+**/*.egg-info

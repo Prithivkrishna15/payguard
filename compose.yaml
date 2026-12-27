@@ -1,0 +1,39 @@
+# The whole system on one machine: docker compose up --build --wait
+# Copy .env.example to .env and set both passwords first.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: payguard
+      POSTGRES_PASSWORD: ${OWNER_PASSWORD:?set it in .env}
+    volumes: [database:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:${DB_PORT:-5433}:5432"]  # this computer only, for publish and backup
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U postgres -d payguard -h 127.0.0.1"]
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
+
+  setup:
+    build: .
+    command: python -m p2p.db
+    environment:
+      PAYGUARD_OWNER_DB: postgresql://postgres:${OWNER_PASSWORD}@db/payguard
+      PAYGUARD_WEB_PASSWORD: ${WEB_PASSWORD:?set it in .env}
+    depends_on: {db: {condition: service_healthy}}
+
+  web:
+    build: .
+    environment:
+      PAYGUARD_DB: postgresql://payguard_web:${WEB_PASSWORD}@db/payguard
+      PAYGUARD_HOSTS: localhost,127.0.0.1
+      PAYGUARD_METRICS_TOKEN: ${METRICS_TOKEN:-}
+    ports: ["127.0.0.1:8765:8765"]
+    depends_on: {setup: {condition: service_completed_successfully}}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+
+volumes:
+  database:

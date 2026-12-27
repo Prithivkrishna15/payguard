@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayGuard review queue</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="/static/icon.svg">
+<script src="/static/app.js" type="module"></script>
+</head>
+<body>
+<main id="login" hidden>
+  <form id="login-form">
+    <h1>PayGuard</h1>
+    <p>Sign in to review purchase orders.</p>
+    <label>Username <input name="username" autocomplete="username" required maxlength="64"></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+    <p class="error" role="alert"></p>
+    <button class="primary">Sign in</button>
+  </form>
+</main>
+
+<div id="workspace" hidden>
+  <header>
+    <strong>PayGuard</strong>
+    <nav>
+      <button id="previous-day" aria-label="Previous day">‹</button>
+      <label class="visually-hidden" for="day">Queue day</label>
+      <select id="day"></select>
+      <button id="next-day" aria-label="Next day">›</button>
+    </nav>
+    <button id="show-audit" hidden>Audit log</button>
+    <span id="who"></span>
+    <button id="logout">Sign out</button>
+  </header>
+  <p id="summary"></p>
+  <div id="panes">
+    <section id="queue" aria-label="Queue"></section>
+    <section id="detail" aria-label="Selected case" tabindex="-1"></section>
+  </div>
+</div>
+<p id="message" role="status"></p>
+</body>
+</html>
