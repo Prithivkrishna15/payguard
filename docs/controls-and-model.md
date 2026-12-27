@@ -28,7 +28,7 @@ Alert accuracy is unknown, because the data has no confirmed errors to compare w
 | Ranking | Reviews that found a problem | At-risk value found |
 |---|---|---|
 | Random order | 11% | 7% |
-| Largest value first | 16% | 69% |
+| Largest value first | 16% | 70% |
 | Model × value | 22% | 70% |
 | **Vendor history × value** | **22%** | **73%** |
 | Vendor history only | 35% | 17% |
@@ -42,7 +42,7 @@ Alert accuracy is unknown, because the data has no confirmed errors to compare w
 
 ## Why the model lost
 
-1. **The process changed.** The person who removed most blocks stopped in mid-July 2018 and another took over in late July. The model learned from the first half of the year.
+1. **The process changed.** One person did most of the manual unblocking from January to May 2018. Others covered in June and July, and a new person did most of it from August. The model learned mainly from the first period.
 2. **Its probabilities drifted.** It predicted an 8.2% problem rate; the actual rate was 12.3%. In November it predicted 7.3% against 16.9%.
 3. **Vendor history updates daily.** The model's learned weights do not.
 

@@ -6,7 +6,7 @@ It uses real, anonymised purchasing records from a multinational paints and coat
 
 **Status:** complete and running locally, with a container that GitHub builds and tests. It is not hosted online, and the Power BI dashboard is not built.
 
-**Main result so far:** with 50 reviews a day on later, unseen months, ranking by vendor history × order value found 73% of at-risk value. Largest-first found 69% and random order 7%. A machine learning model did not beat these simple rankings, so it is not used. [Full results](docs/controls-and-model.md)
+**Main result so far:** with 50 reviews a day on later, unseen months, ranking by vendor history × order value found 73% of at-risk value. Largest-first found 70% and random order 7%. A machine learning model did not beat these simple rankings, so it is not used. [Full results](docs/controls-and-model.md)
 
 **Reliability:** in a drill that killed the app and crashed the database mid-use, 0 of 888 confirmed decisions were lost. [Measurements](docs/operations.md)
 
@@ -58,6 +58,15 @@ Open http://localhost:8765. The second command prints where it saved three demo 
 
 This uses a private PostgreSQL that comes with the development packages. To use your own server, set `PAYGUARD_DB` to its connection address.
 
+## Open the notebook
+
+GitHub shows the notebook with its results. To run it yourself, build the warehouse first, then:
+
+```powershell
+.venv\Scripts\python -m pip install -e ".[notebook]"
+.venv\Scripts\python -m notebook notebooks
+```
+
 ## How loading works
 
 1. Check the file's checksum against the published one.
@@ -69,6 +78,7 @@ This uses a private PostgreSQL that comes with the development packages. To use 
 
 ## Documents
 
+- [Analysis notebook](notebooks/payguard_analysis.ipynb): the whole analysis with charts, start here
 - [Problem statement](docs/problem-statement.md): the decision, the users and what the project can't claim
 - [Operations](docs/operations.md): load test, failure drills, monitoring and backup
 - [Deployment](docs/deployment.md): Docker and online hosting

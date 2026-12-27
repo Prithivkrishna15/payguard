@@ -16,6 +16,8 @@ dependencies = [
 # pixeltable-pgserver bundles a real PostgreSQL server for local use; production uses its own.
 dev = ["pytest>=8", "httpx>=0.27", "pixeltable-pgserver>=0.7"]
 
+notebook = ["matplotlib>=3.9", "notebook>=7", "ipykernel>=6"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
