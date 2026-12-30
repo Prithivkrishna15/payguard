@@ -84,6 +84,7 @@ GitHub shows the notebook with its results. To run it yourself, build the wareho
 
 ## Documents
 
+- [Final report](FINAL_REPORT.md): what is done, tested, live and still open
 - [Analysis notebook](notebooks/payguard_analysis.ipynb): the whole analysis with charts, start here
 - [Problem statement](docs/problem-statement.md): the decision, the users and what the project can't claim
 - [Operations](docs/operations.md): load test, failure drills, monitoring and backup
