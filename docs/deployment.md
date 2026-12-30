@@ -10,7 +10,7 @@ GitHub builds and tests this container on every push. It has not been run on the
 
 ## Online, on free plans
 
-**Status: prepared, not yet done.** Suggested hosts: [Neon](https://neon.com) for the database and [Render](https://render.com) for the app. Plans change, so check their current limits first.
+**Status: online since 30 December 2026** at [payguard-vhru.onrender.com](https://payguard-vhru.onrender.com). Hosts: [Neon](https://neon.com) for the database and [Render](https://render.com) for the app. Plans change, so check their current limits first.
 
 - Render's free app sleeps after 15 minutes without visitors and takes about a minute to wake.
 - Render's own free database is deleted after about a month, which is why the database goes elsewhere.
@@ -64,17 +64,18 @@ Never share a reviewer or lead account. Visitors can read every note and see who
 ### 4. Start the app
 
 1. In Render, choose **New > Blueprint** and select the `payguard` repository. It reads `render.yaml`.
-2. For `PAYGUARD_DB`, use the database address with the user `payguard_web` and the password from step 2. To see it, run `$env:PAYGUARD_WEB_PASSWORD`.
+   If the repository belongs to another GitHub account, paste its public link instead. Render then does not update the app by itself after a push: choose **Manual Deploy**.
+2. For `PAYGUARD_DB`, paste the address that the script copied. If you did step 2 by hand, use the database address with the user `payguard_web` and the password shown by `$env:PAYGUARD_WEB_PASSWORD`. To get it again, run the script with `-AppAddressOnly -FromClipboard`.
 3. Never give Render the owner's address.
 
 ### 5. Check it
 
 - `https://YOUR-APP.onrender.com/readyz` shows `"status":"ok"`.
 - **Look around without an account** opens the queue, and no decision buttons are shown. Signing in with your own account works.
-- **The sign-in limit counts visitors correctly.** Open the app once, then find the newest line with `/api/me` in Render's log. (Lines with `/healthz` are Render's own checks.) If it says `"proxies": 2`, set `PAYGUARD_PROXIES` to `2`, and so on. If the number is too low, everyone shares one limit. If it is too high, a visitor could avoid the limit. Do this from an ordinary browser, because a visitor can add made-up addresses.
+- **The sign-in limit counts visitors correctly.** Open the app once, then find the newest line with `/api/me` in Render's log. (Lines with `/healthz` are Render's own checks.) Render showed `"proxies": 3` on 30 December 2026, so `render.yaml` sets `PAYGUARD_PROXIES` to `3`. If the log shows another number, use that one. If the number is too low, everyone shares one limit. If it is too high, a visitor could avoid the limit. Do this from an ordinary browser, because a visitor can add made-up addresses.
 - If Render reports a failed health check, look for status 400 in its log. That means its checker uses another host name, which must be added to `PAYGUARD_HOSTS`.
 - Close the terminal afterwards, so the owner's address is not left in it.
 
 ## What has not been tested
 
-The commands above were rehearsed on a separate local PostgreSQL with a limited owner, like a hosted one. Neither Neon nor Render has been tried. The most likely surprises are the health check above, Neon's rules for creating the web login, and how many proxies Render puts in front of the app.
+The commands above were rehearsed on a separate local PostgreSQL with a limited owner, like a hosted one. They then worked on Neon and Render, and the live app was checked as a visitor, on a computer and at phone size. Not tested online: many people at once, and restoring a backup into Neon.

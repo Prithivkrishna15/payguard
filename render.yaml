@@ -13,7 +13,7 @@ services:
         value: "5"
       - key: PAYGUARD_DEMO_ACCOUNT  # lets visitors look around, read-only, without a password
         value: visitor
-      - key: PAYGUARD_PROXIES  # check this after the first deploy: docs/deployment.md, step 5
-        value: "1"
+      - key: PAYGUARD_PROXIES  # measured on Render; how to check it: docs/deployment.md, step 5
+        value: "3"
       - key: PAYGUARD_METRICS_TOKEN
         generateValue: true

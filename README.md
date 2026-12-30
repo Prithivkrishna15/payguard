@@ -4,7 +4,9 @@ An accounts payable team can review only a few purchase order items a day. This 
 
 It uses real, anonymised purchasing records from a multinational paints and coatings company.
 
-**Status:** complete and running locally, with a container that GitHub builds and tests. It is not hosted online, and the Power BI dashboard is not built.
+**Live demo:** [payguard-vhru.onrender.com](https://payguard-vhru.onrender.com). Choose **Look around without an account**. It runs on free plans, so the first visit after a quiet spell can take about a minute.
+
+**Status:** complete and online, with a container that GitHub builds and tests. The Power BI dashboard is not built.
 
 **Main result so far:** with 50 reviews a day on later, unseen months, ranking by vendor history × order value found 73% of at-risk value. Largest-first found 70% and random order 7%. A machine learning model did not beat these simple rankings, so it is not used. [Full results](docs/controls-and-model.md)
 
