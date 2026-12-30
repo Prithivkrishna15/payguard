@@ -8,10 +8,13 @@ It is safe to run again: published days and decisions are left as they are.
 
 Add -AppAddressOnly if you only need the app's address again. It gives the app a new password, so an app
 that is already online needs the new address too.
+
+Add -FromClipboard to skip pasting: the script waits until you click Copy in Neon and picks the address up.
 #>
 param(
     [string]$Name = "lead",   # visitors can see this name on decisions
-    [switch]$AppAddressOnly
+    [switch]$AppAddressOnly,
+    [switch]$FromClipboard
 )
 $ErrorActionPreference = "Stop"
 $python = "$HOME\.venvs\payguard\Scripts\python.exe"
@@ -29,8 +32,20 @@ function Invoke-Step([string]$What, [string[]]$Arguments) {
 }
 
 try {
-    Write-Host "In Neon, open Connect, turn connection pooling off, and copy the address that starts with postgresql://"
+    if ($FromClipboard) { Write-Host "Waiting. In Neon's Connect window, turn connection pooling off and click Copy snippet. Type nothing here." -ForegroundColor Cyan }
+    else { Write-Host "In Neon, open Connect, turn connection pooling off, and copy the address that starts with postgresql://" }
+    $warned = $false
     while ($true) {
+        if ($FromClipboard) {
+            # Only a Neon owner's address is used. Anything else on the clipboard is ignored and never shown.
+            $owner = "$(Get-Clipboard -Raw)".Trim()
+            if ($owner -match "^postgres(ql)?://(?!payguard_web:)[^:\s]+:[^@\s*]+@[^/\s]+/\S+$") {
+                if ($owner -notmatch "-pooler\.") { Write-Host "Got the address."; break }
+                if (-not $warned) { Write-Host "That is the pooled address. Turn connection pooling off and copy it again." -ForegroundColor Yellow; $warned = $true }
+            }
+            Start-Sleep -Milliseconds 500
+            continue
+        }
         $owner = (Read-Hidden "Paste the Neon address here and press Enter (it stays hidden)").Trim()
         if ($owner -match "-pooler\.") { Write-Host "That is the pooled address. Turn connection pooling off and copy it again." -ForegroundColor Yellow }
         elseif ($owner -notmatch "^postgres(ql)?://[^:\s]+:[^@\s]+@[^/\s]+/\S+$") { Write-Host "That is not a complete address. It should start with postgresql:// and contain the password." -ForegroundColor Yellow }
