@@ -21,6 +21,14 @@ In Neon, create a project with **PostgreSQL 16** (Neon suggests a newer one) in 
 
 ### 2. Set it up and publish
 
+This script does steps 2 and 3 in one go. It asks for the owner's address and a password for your own account, and hides both:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\fill_online_database.ps1
+```
+
+At the end it can copy the app's limited address for step 4. To do it by hand instead:
+
 Run these on your computer, in one PowerShell window. The first asks for the owner's address and hides it, so that it is not kept in the command history.
 
 ```powershell
