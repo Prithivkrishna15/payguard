@@ -5,8 +5,14 @@ Fills PayGuard's online database. Run it in your own terminal:
 
 You paste the Neon address and choose a password for your own account. Both stay hidden and are not saved.
 It is safe to run again: published days and decisions are left as they are.
+
+Add -AppAddressOnly if you only need the app's address again. It gives the app a new password, so an app
+that is already online needs the new address too.
 #>
-param([string]$Name = "lead")   # visitors can see this name on decisions
+param(
+    [string]$Name = "lead",   # visitors can see this name on decisions
+    [switch]$AppAddressOnly
+)
 $ErrorActionPreference = "Stop"
 $python = "$HOME\.venvs\payguard\Scripts\python.exe"
 Set-Location (Split-Path $PSScriptRoot)
@@ -30,23 +36,27 @@ try {
         elseif ($owner -notmatch "^postgres(ql)?://[^:\s]+:[^@\s]+@[^/\s]+/\S+$") { Write-Host "That is not a complete address. It should start with postgresql:// and contain the password." -ForegroundColor Yellow }
         else { break }
     }
-    Write-Host "`nNow choose a password for your own PayGuard account, called '$Name'. You see a star for each character."
-    while ($true) {
-        $password = Read-Hidden "New password, 12 or more characters"
-        if ($password.Length -lt 12) { Write-Host "That has $($password.Length) characters. It needs 12 or more." -ForegroundColor Yellow }
-        elseif ($password -cne (Read-Hidden "Type the same password again")) { Write-Host "The two did not match. Try again." -ForegroundColor Yellow }
-        else { break }
+    if (-not $AppAddressOnly) {
+        Write-Host "`nNow choose a password for your own PayGuard account, called '$Name'. You see a star for each character."
+        while ($true) {
+            $password = Read-Hidden "New password, 12 or more characters"
+            if ($password.Length -lt 12) { Write-Host "That has $($password.Length) characters. It needs 12 or more." -ForegroundColor Yellow }
+            elseif ($password -cne (Read-Hidden "Type the same password again")) { Write-Host "The two did not match. Try again." -ForegroundColor Yellow }
+            else { break }
+        }
     }
     $env:PAYGUARD_OWNER_DB = $owner
     # The web app gets its own limited login, so it never holds the owner's password.
     $env:PAYGUARD_WEB_PASSWORD = & $python -c "import secrets; print(secrets.token_hex(24))"
 
     Invoke-Step "Set up the tables and the app's limited login" @("-m", "p2p.db")
-    Invoke-Step "Upload the review queue (a few minutes)" @("-m", "p2p.publish")
-    Invoke-Step "Create the read-only visitor account" @("-m", "p2p.accounts", "--visitor")
-    $env:PAYGUARD_NEW_PASSWORD = $password
-    Invoke-Step "Create your own account, called '$Name'" @("-m", "p2p.accounts", $Name, "lead")
-    Remove-Item Env:PAYGUARD_NEW_PASSWORD
+    if (-not $AppAddressOnly) {
+        Invoke-Step "Upload the review queue (a few minutes)" @("-m", "p2p.publish")
+        Invoke-Step "Create the read-only visitor account" @("-m", "p2p.accounts", "--visitor")
+        $env:PAYGUARD_NEW_PASSWORD = $password
+        Invoke-Step "Create your own account, called '$Name'" @("-m", "p2p.accounts", $Name, "lead")
+        Remove-Item Env:PAYGUARD_NEW_PASSWORD
+    }
 
     $web = $owner -replace "^(postgres(?:ql)?://)[^@]+@", "`${1}payguard_web:$($env:PAYGUARD_WEB_PASSWORD)@"
     $env:PAYGUARD_CHECK = $web
@@ -63,11 +73,12 @@ with psycopg.connect(os.environ['PAYGUARD_CHECK']) as con:
         sys.exit('The app could change history')
 '@)
 
-    Write-Host "`nThe database is ready. Keep this window open for the Render step." -ForegroundColor Green
-    while ((Read-Host "When Render asks for PAYGUARD_DB, press Enter here to copy the app's address, or type q to finish") -ne "q") {
+    Write-Host "`nThe database is ready." -ForegroundColor Green
+    do {
         Set-Clipboard $web
-        Write-Host "Copied. Paste it into PAYGUARD_DB in Render, and nowhere else."
-    }
+        Write-Host "COPIED. Go to Render, click the box next to PAYGUARD_DB, and press Ctrl+V. Paste it nowhere else." -ForegroundColor Green
+        $reply = Read-Host "Keep this window open. Press Enter to copy again, or type finish once the site works"
+    } while ($reply.Trim() -ne "finish")
     Set-Clipboard " "   # do not leave the address on the clipboard
 } finally {
     Remove-Item Env:PAYGUARD_OWNER_DB, Env:PAYGUARD_WEB_PASSWORD, Env:PAYGUARD_NEW_PASSWORD, Env:PAYGUARD_CHECK -ErrorAction SilentlyContinue
