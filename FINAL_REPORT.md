@@ -1,6 +1,6 @@
 # PayGuard: final report
 
-**Date:** 30 December 2026. **Version checked:** `940514d`.
+**Date:** 30 December 2026. **Version checked:** `0a71681`.
 
 **Verdict: online and working, with one check left before it is called complete.** The author's own sign-in has not been tried on the live site (issue 1).
 
@@ -14,7 +14,7 @@
 | Data loading | Checks the source file's checksum and compares counts with the published figures before replacing anything |
 | Control rules | Eight rules raise 14,035 alerts on 13,171 items, each linked to the events behind it |
 | Ranking | Puts 50 items a day in order by vendor history × order value |
-| Review screen | Shows each day's queue and the evidence for every case, on a computer or phone |
+| Review screen | Shows each day's queue and the evidence for every case, on a computer or phone. A note says the orders are from 2018 |
 | Roles | Auditors read, reviewers decide, leads can also reopen a decision |
 | Audit log | Records every decision in the same transaction. The app cannot change or delete entries |
 | Public demo | Read-only, with no shared password, and limited per visitor |
@@ -27,8 +27,8 @@
 
 | Check | Passed | Failed | Notes |
 |---|---|---|---|
-| Automated tests, local | 112 | 0 | Includes the tests that need the full dataset |
-| Automated tests, GitHub | 98 | 0 | 14 skipped, because the dataset is not in the repository |
+| Automated tests, local | 113 | 0 | Includes the tests that need the full dataset |
+| Automated tests, GitHub | 99 | 0 | 14 skipped, because the dataset is not in the repository |
 | Container on GitHub | Yes | | Built, started and checked on every push |
 | Known vulnerabilities in the web packages | None found | | `pip-audit` on `requirements-web.txt` |
 
@@ -47,7 +47,7 @@
 | Visitor tries to record a decision | Refused (403), and the case did not change |
 | Request sent from another website | Refused (403) |
 | Metrics without the token | Refused (401) |
-| 15 quick sign-in requests, each with a made-up address | 10 let through, 5 refused (429). Allowed again 14 seconds later |
+| One demo visit, then 15 quick sign-in requests, each with a made-up address | 10 let through in all, 6 refused (429) |
 | The app's database login tries to delete history | Refused |
 
 ### Problem found by going live
@@ -58,7 +58,7 @@ The app assumed one proxy between visitors and itself, but Render uses three. Vi
 
 | Part | Host | Details |
 |---|---|---|
-| App | Render, free plan, Singapore | Runs `940514d`. Settings are in [render.yaml](render.yaml) |
+| App | Render, free plan, Singapore | Runs `0a71681`. Settings are in [render.yaml](render.yaml) |
 | Database | Neon, free plan, Singapore | PostgreSQL 16. The app uses a limited login, never the owner's |
 
 - The free app sleeps after about 15 minutes without visitors. The next visit can take about a minute.
