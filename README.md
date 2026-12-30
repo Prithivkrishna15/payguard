@@ -10,6 +10,8 @@ It uses real, anonymised purchasing records from a multinational paints and coat
 
 **Reliability:** in a drill that killed the app and crashed the database mid-use, 0 of 888 confirmed decisions were lost. [Measurements](docs/operations.md)
 
+![The review screen: ranked cases on the left, the evidence for one case on the right](docs/images/review-screen.jpg)
+
 ## How it fits together
 
 ```mermaid
@@ -57,6 +59,8 @@ Loading takes about a minute. The other two take seconds.
 Open http://localhost:8765. The second command prints where it saved three demo logins: auditor, reviewer and lead.
 
 This uses a private PostgreSQL that comes with the development packages. To use your own server, set `PAYGUARD_DB` to its connection address.
+
+The app can also offer a read-only look around without an account. [Deployment](docs/deployment.md) shows how to switch it on.
 
 ## Open the notebook
 

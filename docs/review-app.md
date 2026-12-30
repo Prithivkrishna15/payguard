@@ -10,6 +10,10 @@ Warehouse (DuckDB) --> Priority engine --> PostgreSQL --> API (FastAPI) --> Revi
 
 DuckDB does the heavy analysis. PostgreSQL holds what people change, because it handles many users writing at once.
 
+It also works on a phone:
+
+<img src="images/phone.jpg" alt="One case on a phone screen" width="280">
+
 ## Priority engine
 
 - **Ranked lane:** 50 items a day by vendor history × order value, the ranking that won the test. A test confirms the engine picks exactly the items that were evaluated.
@@ -39,6 +43,19 @@ The data is from 2018, so the app replays it day by day. A reviewer sees only wh
 - **Append-only audit log:** a database trigger refuses changes, even from the owner. An owner could still remove the trigger, so a real deployment should also copy the log elsewhere.
 - **Browser protection:** requests from other websites are refused, and the page runs only its own scripts.
 
+## Public demo
+
+Setting `PAYGUARD_DEMO_ACCOUNT` adds a **Look around without an account** button. It is off by default.
+
+| A stranger could try to | What happens |
+|---|---|
+| Lock everyone out by guessing the shared password | There is no shared password. Visitors get a session without one, so a lock has no effect on them |
+| Change something | The app only accepts a read-only auditor account for the demo, and refuses any other |
+| Fill the audit log, which cannot be emptied | Visitors' sign-ins, unknown names and attempts on a locked account are not recorded. At most five failures per account are recorded per 15-minute lock |
+| Send endless sign-ins | 10 at once, then 10 a minute per visitor. The rest get "too many attempts" |
+
+Visitors can read every note and see the names of the people who decided. Use account names that you don't mind being public.
+
 ## Failure cases tested
 
 | Failure | Result |
@@ -54,6 +71,7 @@ Every request is logged with an ID, status and duration, but never its contents.
 ## Known limits
 
 - Real reviewers have not used it. Load results are in [operations.md](operations.md).
-- Anyone can lock another person's account by guessing wrong five times.
+- Anyone who knows a name can lock that person's account by guessing wrong five times. The public demo is not affected.
+- The sign-in limit is counted by each app copy on its own, and restarts when the app does.
 - After a lead reopens a case, people who saw the outcome may be influenced by it.
 - There is no password reset screen; use `python -m p2p.accounts <name> <role>`.

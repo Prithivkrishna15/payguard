@@ -41,17 +41,17 @@ $env:PAYGUARD_WEB_PASSWORD = & "$HOME\.venvs\payguard\Scripts\python.exe" -c "im
 
 ### 3. Create accounts
 
-Each command asks for a password.
+The first creates the read-only account behind the **Look around without an account** button. Nobody can sign in to it with a password. The second is your own account and asks for a password.
 
 ```powershell
-& "$HOME\.venvs\payguard\Scripts\python.exe" -m p2p.accounts visitor auditor
+& "$HOME\.venvs\payguard\Scripts\python.exe" -m p2p.accounts --visitor
 ```
 
 ```powershell
-& "$HOME\.venvs\payguard\Scripts\python.exe" -m p2p.accounts prithiv lead
+& "$HOME\.venvs\payguard\Scripts\python.exe" -m p2p.accounts YOUR-NAME lead
 ```
 
-Share only the read-only `visitor` account publicly. Notes are visible to everyone who signs in, so a public reviewer account would let strangers post text on your site.
+Never share a reviewer or lead account. Visitors can read every note and see who wrote it, so choose a name you don't mind being public.
 
 ### 4. Start the app
 
@@ -62,10 +62,11 @@ Share only the read-only `visitor` account publicly. Notes are visible to everyo
 ### 5. Check it
 
 - `https://YOUR-APP.onrender.com/readyz` shows `"status":"ok"`.
-- Signing in works, and `visitor` cannot decide a case.
+- **Look around without an account** opens the queue, and no decision buttons are shown. Signing in with your own account works.
+- **The sign-in limit counts visitors correctly.** Open the app once, then find the newest line with `/api/me` in Render's log. (Lines with `/healthz` are Render's own checks.) If it says `"proxies": 2`, set `PAYGUARD_PROXIES` to `2`, and so on. If the number is too low, everyone shares one limit. If it is too high, a visitor could avoid the limit. Do this from an ordinary browser, because a visitor can add made-up addresses.
 - If Render reports a failed health check, look for status 400 in its log. That means its checker uses another host name, which must be added to `PAYGUARD_HOSTS`.
 - Close the terminal afterwards, so the owner's address is not left in it.
 
 ## What has not been tested
 
-The commands above were rehearsed on a separate local PostgreSQL with a limited owner, like a hosted one. Neither Neon nor Render has been tried. The most likely surprises are the health check above and Neon's rules for creating the web login.
+The commands above were rehearsed on a separate local PostgreSQL with a limited owner, like a hosted one. Neither Neon nor Render has been tried. The most likely surprises are the health check above, Neon's rules for creating the web login, and how many proxies Render puts in front of the app.
