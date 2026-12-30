@@ -1,8 +1,8 @@
 # PayGuard: final report
 
-**Date:** 30 December 2026. **Version checked:** `0a71681`.
+**Date:** 31 December 2026. **Version checked:** `0a71681`.
 
-**Verdict: online and working, with one check left before it is called complete.** The author's own sign-in has not been tried on the live site (issue 1).
+**Verdict: complete.** It is online, its main tasks were checked on the live site, and no critical problem is open. Smaller open points are in section 6.
 
 - **Live app:** https://payguard-vhru.onrender.com (choose **Look around without an account**)
 - **Code:** https://github.com/Prithivkrishna15/payguard (public)
@@ -44,6 +44,7 @@
 | All 74 days and 3,473 cases available | Passed |
 | Reading data without signing in | Refused (401) |
 | Visitor demo at computer and phone sizes | Passed |
+| Lead signs in, records a decision and reopens the case | Passed. All three actions are in the audit log |
 | Visitor tries to record a decision | Refused (403), and the case did not change |
 | Request sent from another website | Refused (403) |
 | Metrics without the token | Refused (401) |
@@ -78,29 +79,27 @@ https://payguard-vhru.onrender.com
 
 | # | Importance | Issue |
 |---|---|---|
-| 1 | High | Signing in with a real account, deciding and reopening are tested locally but not on the live site |
-| 2 | Medium | The online database has no backup. The data can be rebuilt, but decisions and notes made online could not |
-| 3 | Medium | No licence, so others have no clear permission to reuse the code |
-| 4 | Low | Nobody is alerted if the site goes down |
-| 5 | Low | Two different visitors at the same moment were not tested against the sign-in limit |
-| 6 | Low | The API page (`/docs`) loads its viewer from another website and has no content security policy |
-| 7 | Low | Database schema and API pages, interview questions and planned improvements are not written up |
-| 8 | Low | The Power BI dashboard was not built |
+| 1 | Medium | The online database has no backup. The data can be rebuilt, but decisions and notes made online could not |
+| 2 | Medium | No licence, so others have no clear permission to reuse the code |
+| 3 | Low | Nobody is alerted if the site goes down |
+| 4 | Low | Two different visitors at the same moment were not tested against the sign-in limit |
+| 5 | Low | The API page (`/docs`) loads its viewer from another website and has no content security policy |
+| 6 | Low | Database schema and API pages, interview questions and planned improvements are not written up |
+| 7 | Low | The Power BI dashboard was not built |
 
 **Limits that will not change:** the data has no confirmed fraud or errors, so alert accuracy is unknown. It covers one company, mostly in 2018, with scaled money values. Real reviewers have not used the app.
 
 ## 7. Steps to resolve them
 
-1. **Live sign-in.** Open the live app and sign in as `lead`. Record a decision on one case, then reopen it. Visitors can see the entries in the audit log, and they cannot be deleted, so write a neutral note such as "Checking the live site".
-2. **Backup.** In PowerShell, in the project folder, set `PAYGUARD_OWNER_DB` as shown in [deployment, step 2](docs/deployment.md), then run the command below. It has not been tried against Neon. Repeat it after any important decisions.
+1. **Backup.** In PowerShell, in the project folder, set `PAYGUARD_OWNER_DB` as shown in [deployment, step 2](docs/deployment.md), then run the command below. It has not been tried against Neon. Repeat it after any important decisions.
 
    ```powershell
    & "$HOME\.venvs\payguard\Scripts\python.exe" -m p2p.backup
    ```
 
-3. **Licence.** The author chooses one. MIT is a common choice for portfolio code. Add it as `LICENSE`. The dataset keeps its own licence, CC BY 4.0.
-4. **Alerts.** Add `https://payguard-vhru.onrender.com/healthz` to an uptime service that sends email. Frequent checks also keep the free app awake and use up its free hours, so check the plan's limits first.
-5. **Two visitors.** Send 11 quick sign-ins from one connection, then sign in at once from another, such as a phone on mobile data. The second must work.
-6. **API page.** Serve the viewer's files from the app and apply the same policy as the other pages, or switch the page off.
-7. **Documents.** Write the schema page from `sql/app/001_schema.sql` and the API page from `/openapi.json`. Then add the interview questions and planned improvements.
-8. **Dashboard.** Build it from the warehouse, or remove it from the README's status line.
+2. **Licence.** The author chooses one. MIT is a common choice for portfolio code. Add it as `LICENSE`. The dataset keeps its own licence, CC BY 4.0.
+3. **Alerts.** Add `https://payguard-vhru.onrender.com/healthz` to an uptime service that sends email. Frequent checks also keep the free app awake and use up its free hours, so check the plan's limits first.
+4. **Two visitors.** Send 11 quick sign-ins from one connection, then sign in at once from another, such as a phone on mobile data. The second must work.
+5. **API page.** Serve the viewer's files from the app and apply the same policy as the other pages, or switch the page off.
+6. **Documents.** Write the schema page from `sql/app/001_schema.sql` and the API page from `/openapi.json`. Then add the interview questions and planned improvements.
+7. **Dashboard.** Build it from the warehouse, or remove it from the README's status line.
