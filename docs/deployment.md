@@ -17,14 +17,14 @@ GitHub builds and tests this container on every push. It has not been run on the
 
 ### 1. Create the database
 
-In Neon, create a project with **PostgreSQL 16**. Copy its connection address with connection pooling **turned off**. The app sets its limited role per connection, which a pooler can break.
+In Neon, create a project with **PostgreSQL 16** (Neon suggests a newer one) in **AWS Singapore**, next to the app. Neither can be changed later. Copy its connection address with connection pooling **turned off**. The app sets its limited role per connection, which a pooler can break.
 
 ### 2. Set it up and publish
 
-Run these on your computer. Replace the address first, and keep it private: it is the owner's.
+Run these on your computer, in one PowerShell window. The first asks for the owner's address and hides it, so that it is not kept in the command history.
 
 ```powershell
-$env:PAYGUARD_OWNER_DB = "postgresql://OWNER:PASSWORD@HOST/DATABASE?sslmode=require"
+$env:PAYGUARD_OWNER_DB = [Net.NetworkCredential]::new("", (Read-Host "Paste the Neon address" -AsSecureString)).Password.Trim()
 ```
 
 ```powershell

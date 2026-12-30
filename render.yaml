@@ -4,6 +4,7 @@ services:
     name: payguard
     runtime: docker
     plan: free
+    region: singapore  # next to the database; Render's default is the USA, and it cannot be changed later
     healthCheckPath: /healthz
     envVars:
       - key: PAYGUARD_DB  # the payguard_web login, never the owner
