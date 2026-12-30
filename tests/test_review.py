@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from p2p import accounts, backup, db
 from p2p.publish import publish
 from p2p.web.app import create_app
+from p2p.web.limits import RateLimit
 
 DAY, AS_OF = date(2018, 9, 3), datetime(2018, 9, 4, tzinfo=UTC)
 PASSWORDS = {role: f"test-only-{role}" for role in accounts.ROLES}
@@ -149,7 +150,8 @@ def test_account_locks_after_repeated_failures_and_records_them(client_for, url)
     right = {"username": "reviewer", "password": PASSWORDS["reviewer"]}
     assert client.post("/api/login", json=right).status_code == 401
     with psycopg.connect(url) as con:
-        assert con.execute("SELECT count(*) FROM audit_log WHERE action = 'sign-in failed'").fetchone() == (6,)
+        # The sixth attempt met a locked account, so it is refused but not recorded.
+        assert con.execute("SELECT count(*) FROM audit_log WHERE action = 'sign-in failed'").fetchone() == (5,)
         con.execute("UPDATE account SET locked_until = now() - interval '1 second'")
     assert client.post("/api/login", json=right).status_code == 200
 
@@ -187,6 +189,92 @@ def test_other_websites_cannot_submit_decisions(client_for):
     assert decide(client, case, headers={"Origin": "https://evil.example"}).status_code == 403
     assert client.get("/healthz", headers={"Host": "evil.example"}).status_code == 400
     assert decide(client, case, headers={"Origin": "http://testserver"}).status_code == 200
+
+
+# --- a public demo cannot be spoiled by strangers -------------------------------
+
+@pytest.fixture
+def demo(url):
+    """demo(**settings) -> a client of an app with the public demo switched on."""
+    with psycopg.connect(url) as con:
+        accounts.save(con, "visitor", "auditor", "nobody-knows-this")
+    with contextlib.ExitStack() as stack:
+        yield lambda **settings: stack.enter_context(TestClient(create_app(
+            db.app_pool(url), secure_cookies=False, allowed_hosts=["testserver"], **{"demo_account": "visitor"} | settings)))
+
+
+def audit_count(url):
+    with psycopg.connect(url) as con:
+        return con.execute("SELECT count(*) FROM audit_log").fetchone()[0]
+
+
+def test_a_visitor_can_look_but_not_change_anything(demo, url):
+    client, before = demo(), audit_count(url)
+    assert client.get("/api/demo").json() == {"available": True}
+    assert client.post("/api/demo").json() == {"username": "visitor", "role": "auditor"}
+    case = case_id(client)
+    assert client.get(f"/api/cases/{case}").status_code == 200
+    assert decide(client, case).status_code == 403
+    assert client.post(f"/api/cases/{case}/reopen", json={"note": "let me in", "version": 1}).status_code == 403
+    assert client.post("/api/logout").status_code == 204
+    assert client.get("/api/me").status_code == 401
+    assert audit_count(url) == before
+
+
+def test_wrong_passwords_cannot_lock_visitors_out(demo):
+    client = demo()
+    for _ in range(accounts.MAX_FAILURES):
+        client.post("/api/login", json={"username": "visitor", "password": "wrong"})
+    assert client.post("/api/demo").status_code == 200
+
+
+@pytest.mark.parametrize("account", [None, "reviewer", "lead", "missing"])
+def test_the_demo_is_off_by_default_and_only_for_a_read_only_account(demo, account):
+    client = demo(demo_account=account)
+    assert client.post("/api/demo").status_code == 404
+    assert client.get("/api/me").status_code == 401
+
+
+def test_failed_sign_ins_cannot_fill_the_audit_log(demo, url):
+    client, before = demo(sign_ins_per_minute=1e9), audit_count(url)
+    for n in range(12):
+        client.post("/api/login", json={"username": f"stranger{n}", "password": "wrong"})
+        client.post("/api/login", json={"username": "lead", "password": "wrong"})
+    assert audit_count(url) - before == accounts.MAX_FAILURES
+
+
+def test_sign_ins_are_limited_per_visitor(demo):
+    client = demo(proxies=1)
+
+    def attempt(address):
+        return client.post("/api/login", json={"username": "x", "password": "y"}, headers={"X-Forwarded-For": address})
+
+    # The first address is made up by the visitor, so changing it must not help.
+    answers = [attempt(f"10.0.0.{n}, 203.0.113.7") for n in range(12)]
+    assert [a.status_code for a in answers] == [401] * 10 + [429] * 2
+    assert answers[-1].headers["retry-after"] == "60"
+    assert attempt("203.0.113.8").status_code == 401  # somebody else is not affected
+    assert client.post("/api/demo", headers={"X-Forwarded-For": "203.0.113.7"}).status_code == 429
+
+
+def test_the_limit_refills_and_forgets_quiet_visitors():
+    now = [0.0]
+    limit = RateLimit(per_minute=60, burst=2, clock=lambda: now[0])
+    assert [limit.allow("a") for _ in range(3)] == [True, True, False]
+    now[0] = 1.0
+    assert [limit.allow("a") for _ in range(2)] == [True, False]
+    for n in range(10_001):
+        limit.allow(str(n))
+    assert len(limit._visitors) == 10_000
+
+
+@pytest.mark.parametrize("path, body", [
+    ("/api/login", {"username": "a\0b", "password": "x"}),
+    ("/api/cases/1/decision", {"outcome": "problem", "note": "a zero \0 here", "version": 1}),
+    ("/api/cases/1/reopen", {"note": "a zero \0 here", "version": 1}),
+])
+def test_text_the_database_cannot_store_is_refused(client_for, path, body):
+    assert client_for("lead").post(path, json=body).status_code == 422
 
 
 # --- decisions are safe ---------------------------------------------------------

@@ -24,11 +24,13 @@ jobs:
       - name: Make throwaway passwords
         run: |
           for name in OWNER_PASSWORD WEB_PASSWORD METRICS_TOKEN; do echo "$name=$(openssl rand -hex 24)"; done > .env
+          echo DEMO_ACCOUNT=visitor >> .env
       - run: docker compose up --build --wait --wait-timeout 120 db web
       - name: Create an account inside the network
         run: |
           . ./.env
           docker compose run --rm -e PAYGUARD_NEW_PASSWORD="$WEB_PASSWORD" setup python -m p2p.accounts ci auditor
+          docker compose run --rm setup python -m p2p.accounts --visitor
       - name: Check the running container
         run: |
           . ./.env
@@ -38,6 +40,7 @@ jobs:
           curl -fsS -D headers.txt -H 'Content-Type: application/json' -d "{\"username\":\"ci\",\"password\":\"$WEB_PASSWORD\"}" $site/api/login
           grep -qi '^set-cookie:.*httponly.*samesite=strict.*secure' headers.txt
           test "$(curl -s -o /dev/null -w '%{http_code}' $site/metrics)" = 401
+          curl -fsS -X POST $site/api/demo | grep -q '"role":"auditor"'
           curl -fsS -H "Authorization: Bearer $METRICS_TOKEN" $site/metrics | grep -q payguard_requests_total
           test "$(docker compose exec web id -u)" != 0
       - name: The web login cannot rewrite history

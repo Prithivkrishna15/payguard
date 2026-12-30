@@ -29,6 +29,7 @@ button:disabled { opacity: .45; cursor: default; }
 #login h1 { margin: 0; font-size: 28px; color: var(--accent); }
 #login p { margin: 0; }
 #login label { display: grid; gap: 4px; font-weight: 600; }
+#demo { display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
 input, textarea { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 8px 10px; font-weight: 400; }
 
 header { display: flex; align-items: center; gap: 12px; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }

@@ -25,22 +25,24 @@ from pydantic import BaseModel, Field, model_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from p2p import accounts
+from p2p.web.limits import RateLimit, forwarded, visitor
 from p2p.web.metrics import Metrics
 
 STATIC = Path(__file__).parent / "static"
 COOKIE = "payguard_session"
 CLOSED = ("problem", "no_problem")
+TEXT = r"^[^\x00]*$"  # PostgreSQL cannot store the zero character
 log = logging.getLogger("payguard")
 
 
 class Login(BaseModel):
-    username: str = Field(min_length=1, max_length=64)
+    username: str = Field(min_length=1, max_length=64, pattern=TEXT)
     password: str = Field(min_length=1, max_length=256)
 
 
 class Decision(BaseModel):
     outcome: Literal["problem", "no_problem", "waiting"]
-    note: str = Field(default="", max_length=1000)
+    note: str = Field(default="", max_length=1000, pattern=TEXT)
     version: int = Field(ge=1, description="The case version you were looking at")
 
     @model_validator(mode="after")
@@ -52,7 +54,7 @@ class Decision(BaseModel):
 
 
 class Reopen(BaseModel):
-    note: str = Field(min_length=5, max_length=1000)
+    note: str = Field(min_length=5, max_length=1000, pattern=TEXT)
     version: int = Field(ge=1)
 
 
@@ -112,7 +114,18 @@ def change_status(con, case_id: int, version: int, allowed: tuple, status: str) 
         raise HTTPException(409, "Someone else has updated this case. Reload it to see the change.")
 
 
-def create_app(pool: ConnectionPool, secure_cookies: bool = True, allowed_hosts: list[str] | None = None) -> FastAPI:
+def create_app(pool: ConnectionPool, secure_cookies: bool = True, allowed_hosts: list[str] | None = None,
+               proxies: int = 0, demo_account: str | None = None, sign_ins_per_minute: float = 10) -> FastAPI:
+    sign_in_limit = RateLimit(sign_ins_per_minute, burst=10)
+
+    def limit_sign_ins(request: Request) -> None:
+        if not sign_in_limit.allow(visitor(request, proxies)):
+            raise HTTPException(429, "Too many sign-in attempts. Please wait a minute.", {"Retry-After": "60"})
+
+    def set_session(response: Response, token: str) -> None:
+        response.set_cookie(COOKIE, token, max_age=accounts.SESSION_HOURS * 3600, httponly=True,
+                            samesite="strict", secure=secure_cookies)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         pool.open()
@@ -154,7 +167,7 @@ def create_app(pool: ConnectionPool, secure_cookies: bool = True, allowed_hosts:
         metrics.record(request, response.status_code, seconds)
         log.info(json.dumps({
             "request_id": request.state.request_id, "method": request.method, "path": request.url.path,
-            "status": response.status_code, "ms": round(seconds * 1000, 1),
+            "status": response.status_code, "ms": round(seconds * 1000, 1), "proxies": len(forwarded(request)),
         }))
         return response
 
@@ -173,23 +186,38 @@ def create_app(pool: ConnectionPool, secure_cookies: bool = True, allowed_hosts:
             raise HTTPException(503, "No queue has been published")
         return {"status": "ok", "latest_day": latest}
 
-    @app.post("/api/login", tags=["account"])
+    @app.get("/api/demo", tags=["account"])
+    def demo_available():
+        """Whether visitors may look around without an account."""
+        return {"available": demo_account is not None}
+
+    @app.post("/api/demo", tags=["account"], dependencies=[Depends(limit_sign_ins)])
+    def start_demo(response: Response, con: Db):
+        """Sign in as the read-only visitor. Not written to the audit log, because anyone can repeat it."""
+        token = accounts.start_demo(con, demo_account) if demo_account else None
+        if not token:
+            raise HTTPException(404, "The demo is not switched on")
+        set_session(response, token)
+        return {"username": demo_account, "role": "auditor"}
+
+    @app.post("/api/login", tags=["account"], dependencies=[Depends(limit_sign_ins)])
     def log_in(body: Login, request: Request, response: Response):
         # Uses its own connection so that a failed attempt is saved, not rolled back.
         with pool.connection() as con:
-            result = accounts.log_in(con, body.username, body.password)
-            audit(con, request, body.username, "signed in" if result else "sign-in failed")
+            result, record = accounts.log_in(con, body.username, body.password)
+            if record:
+                audit(con, request, body.username, "signed in" if result else "sign-in failed")
         if not result:
             raise HTTPException(401, "Wrong username or password, or too many attempts. Try again later.")
         token, role = result
-        response.set_cookie(COOKIE, token, max_age=accounts.SESSION_HOURS * 3600, httponly=True,
-                            samesite="strict", secure=secure_cookies)
+        set_session(response, token)
         return {"username": body.username, "role": role}
 
     @app.post("/api/logout", status_code=204, tags=["account"])
     def log_out(request: Request, response: Response, con: Db, user: User):
         con.execute("DELETE FROM session WHERE token_hash = %s", [accounts.token_hash(request.cookies[COOKIE])])
-        audit(con, request, user["username"], "signed out")
+        if user["username"] != demo_account:
+            audit(con, request, user["username"], "signed out")
         response.delete_cookie(COOKIE)
 
     @app.get("/api/me", tags=["account"])
@@ -293,7 +321,9 @@ def main() -> None:
     # Render sets its own host name; elsewhere list yours in PAYGUARD_HOSTS.
     hosts = os.environ.get("PAYGUARD_HOSTS") or os.environ.get("RENDER_EXTERNAL_HOSTNAME")
     app = create_app(
-        db.app_pool(url), secure_cookies=not db.is_local(), allowed_hosts=hosts.split(",") if hosts else None
+        db.app_pool(url), secure_cookies=not db.is_local(), allowed_hosts=hosts.split(",") if hosts else None,
+        proxies=int(os.environ.get("PAYGUARD_PROXIES", "0")),
+        demo_account=os.environ.get("PAYGUARD_DEMO_ACCOUNT") or None,
     )
     uvicorn.run(app, host=os.environ.get("PAYGUARD_BIND", "127.0.0.1"),
                 port=int(os.environ.get("PORT", "8765")), access_log=False, server_header=False,

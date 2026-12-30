@@ -28,6 +28,7 @@ services:
       PAYGUARD_DB: postgresql://payguard_web:${WEB_PASSWORD}@db/payguard
       PAYGUARD_HOSTS: localhost,127.0.0.1
       PAYGUARD_METRICS_TOKEN: ${METRICS_TOKEN:-}
+      PAYGUARD_DEMO_ACCOUNT: ${DEMO_ACCOUNT:-}
     ports: ["127.0.0.1:8765:8765"]
     depends_on: {setup: {condition: service_completed_successfully}}
     read_only: true

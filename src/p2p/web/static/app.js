@@ -43,6 +43,7 @@ function showLogin() {
   $("login").hidden = false;
   $("detail").replaceChildren();
   $("queue").replaceChildren();
+  api("/demo").then((demo) => ($("demo").hidden = !demo.available)).catch(() => {});
 }
 
 async function start() {
@@ -130,6 +131,8 @@ function drawCase() {
       el("p", { textContent: `${when(h.at)}, ${h.actor}: ${h.action}${h.detail.outcome ? ` "${STATUS[h.detail.outcome]}"` : ""}${h.detail.note ? `. ${h.detail.note}` : ""}` }))] : []),
   );
   $("detail").scrollTop = 0;
+  // On a phone the page itself scrolls, so the next case could otherwise open above the screen.
+  if ($("detail").getBoundingClientRect().top < 0) $("detail").scrollIntoView();
 }
 
 function decisionForm(c) {
@@ -198,6 +201,11 @@ $("login-form").onsubmit = async (event) => {
     form.reset();
     await start();
   } catch (e) { error.textContent = e.message; }
+};
+$("start-demo").onclick = async () => {
+  const error = $("login-form").querySelector(".error");
+  error.textContent = "";
+  try { await api("/demo", {}); await start(); } catch (e) { error.textContent = e.message; }
 };
 $("logout").onclick = attempt(async () => { await api("/logout", {}); showLogin(); });
 $("day").onchange = attempt(openDay);

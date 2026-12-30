@@ -84,7 +84,7 @@ class Stack:
     def _start_copy(self, port: int):
         env = {k: v for k, v in os.environ.items() if not k.startswith("PAYGUARD")} | {
             "PAYGUARD_DB": f"postgresql://payguard_web:{PASSWORD}@127.0.0.1:{self.db_port}/postgres",
-            "PAYGUARD_POOL": str(self.pool), "PORT": str(port),
+            "PAYGUARD_POOL": str(self.pool), "PORT": str(port), "PAYGUARD_PROXIES": "1",
         }
         with (self.folder / "web.log").open("ab") as out:
             self.web[port] = subprocess.Popen([sys.executable, "-m", "p2p.web.app"], env=env, stdout=out, stderr=out)
@@ -123,7 +123,8 @@ class Client:
 
     def __init__(self, port: int):
         self.con = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
-        self.headers = {"Content-Type": "application/json"}
+        # Every simulated person has their own address, as real visitors would, so they do not share one sign-in limit.
+        self.headers = {"Content-Type": "application/json", "X-Forwarded-For": f"simulated-{secrets.token_hex(4)}"}
 
     def request(self, method, path, body=None):
         try:
