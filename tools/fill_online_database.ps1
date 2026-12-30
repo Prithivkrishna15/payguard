@@ -11,6 +11,11 @@ $ErrorActionPreference = "Stop"
 $python = "$HOME\.venvs\payguard\Scripts\python.exe"
 Set-Location (Split-Path $PSScriptRoot)
 
+function Read-Hidden([string]$Prompt) {
+    # Read-Host shows a star for each character, so you can see that typing works.
+    (New-Object System.Net.NetworkCredential("", (Read-Host $Prompt -AsSecureString))).Password
+}
+
 function Invoke-Step([string]$What, [string[]]$Arguments) {
     Write-Host "`n== $What" -ForegroundColor Cyan
     & $python @Arguments
@@ -20,10 +25,16 @@ function Invoke-Step([string]$What, [string[]]$Arguments) {
 try {
     Write-Host "In Neon, open Connect, turn connection pooling off, and copy the address that starts with postgresql://"
     while ($true) {
-        $typed = Read-Host "Paste the Neon address here and press Enter (it stays hidden)" -AsSecureString
-        $owner = (New-Object System.Net.NetworkCredential("", $typed)).Password.Trim()
+        $owner = (Read-Hidden "Paste the Neon address here and press Enter (it stays hidden)").Trim()
         if ($owner -match "-pooler\.") { Write-Host "That is the pooled address. Turn connection pooling off and copy it again." -ForegroundColor Yellow }
         elseif ($owner -notmatch "^postgres(ql)?://[^:\s]+:[^@\s]+@[^/\s]+/\S+$") { Write-Host "That is not a complete address. It should start with postgresql:// and contain the password." -ForegroundColor Yellow }
+        else { break }
+    }
+    Write-Host "`nNow choose a password for your own PayGuard account, called '$Name'. You see a star for each character."
+    while ($true) {
+        $password = Read-Hidden "New password, 12 or more characters"
+        if ($password.Length -lt 12) { Write-Host "That has $($password.Length) characters. It needs 12 or more." -ForegroundColor Yellow }
+        elseif ($password -cne (Read-Hidden "Type the same password again")) { Write-Host "The two did not match. Try again." -ForegroundColor Yellow }
         else { break }
     }
     $env:PAYGUARD_OWNER_DB = $owner
@@ -33,7 +44,9 @@ try {
     Invoke-Step "Set up the tables and the app's limited login" @("-m", "p2p.db")
     Invoke-Step "Upload the review queue (a few minutes)" @("-m", "p2p.publish")
     Invoke-Step "Create the read-only visitor account" @("-m", "p2p.accounts", "--visitor")
-    Invoke-Step "Create your own account, called '$Name'. Choose a password of 12 or more characters (it stays hidden)" @("-m", "p2p.accounts", $Name, "lead")
+    $env:PAYGUARD_NEW_PASSWORD = $password
+    Invoke-Step "Create your own account, called '$Name'" @("-m", "p2p.accounts", $Name, "lead")
+    Remove-Item Env:PAYGUARD_NEW_PASSWORD
 
     $web = $owner -replace "^(postgres(?:ql)?://)[^@]+@", "`${1}payguard_web:$($env:PAYGUARD_WEB_PASSWORD)@"
     $env:PAYGUARD_CHECK = $web
@@ -57,5 +70,5 @@ with psycopg.connect(os.environ['PAYGUARD_CHECK']) as con:
     }
     Set-Clipboard " "   # do not leave the address on the clipboard
 } finally {
-    Remove-Item Env:PAYGUARD_OWNER_DB, Env:PAYGUARD_WEB_PASSWORD, Env:PAYGUARD_CHECK -ErrorAction SilentlyContinue
+    Remove-Item Env:PAYGUARD_OWNER_DB, Env:PAYGUARD_WEB_PASSWORD, Env:PAYGUARD_NEW_PASSWORD, Env:PAYGUARD_CHECK -ErrorAction SilentlyContinue
 }
