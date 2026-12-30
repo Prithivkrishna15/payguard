@@ -96,6 +96,12 @@ def decide(client, case, outcome="no_problem", version=1, note="looked at it", *
 
 # --- what a reviewer sees -------------------------------------------------------
 
+def test_the_screen_says_the_orders_are_from_2018(client_for):
+    page = client_for().get("/")
+    assert page.status_code == 200
+    assert "purchase orders from 2018" in page.text
+
+
 def test_queue_lists_control_alerts_first_and_never_the_answer(client_for):
     queue = client_for("reviewer").get(f"/api/queue/{DAY}")
     assert [c["item_key"] for c in queue.json()["cases"]] == ["B", "A"]

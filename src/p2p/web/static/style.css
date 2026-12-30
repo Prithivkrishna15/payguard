@@ -35,9 +35,11 @@ input, textarea { width: 100%; background: var(--panel); border: 1px solid var(-
 header { display: flex; align-items: center; gap: 12px; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 header strong { font-size: 18px; color: var(--accent); }
 header nav { display: flex; gap: 4px; margin-right: auto; }
+#data-note { margin: 0; padding: 8px 20px; border-bottom: 1px solid var(--line); font-size: 14px; }
+#data-note a { color: var(--accent); }
 #summary { margin: 0; padding: 10px 20px; color: var(--muted); }
 #panes { display: grid; grid-template-columns: minmax(380px, 5fr) 6fr; gap: 16px; padding: 0 20px 20px; align-items: start; }
-#queue, #detail { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; max-height: calc(100vh - 118px); overflow: auto; }
+#queue, #detail { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; max-height: calc(100vh - 156px); overflow: auto; }
 #detail { padding: 18px 22px; }
 
 #queue h2 { font-size: 13px; margin: 0; padding: 12px 14px 6px; color: var(--muted); }
